@@ -145,6 +145,10 @@
     .sb-history-item {border:1px solid #4b5563;border-radius:5px;padding:4px;margin-top:3px;}
     .sb-history-empty {color:#9ca3af;text-align:center;padding:5px 0;}
     @media(max-width:480px){.sb-batter-history{font-size:.65rem;padding:3px;}}
+      .sb-undo-wrap {grid-column:3;grid-row:1;align-self:end;justify-self:end;z-index:1;margin:0 0 6px;}
+    .sb-field-layout {grid-template-rows:auto auto;}
+    .sb-undo-wrap {grid-row:2;}
+    .sb-undo-wrap .btn {color:white;border-color:#9ca3af;background:transparent;}
   </style>
 </head>
 <body>
@@ -217,6 +221,7 @@
           </div>
           <div class="sb-order"><div class="sb-order-grid" id="sb-order-grid"></div></div>
           <div class="sb-batter-history" id="sb-batter-history"></div>
+          <div class="sb-undo-wrap"><button type="button" class="btn btn-sm btn-outline" onclick="undoLastPlay()">↩ 復原上一球</button></div>
         </div>
 
         <div class="row" style="margin-top:10px;align-items:center;">
@@ -233,7 +238,7 @@
         </div>
       </div>
 
-      <div style="margin-bottom:12px;"><button type="button" class="btn btn-sm btn-outline" onclick="undoLastPlay()">↩ 復原上一球</button></div>
+
       <div id="batting-defense-notice" class="card" style="display:none;background:#eff6ff;border:1px solid #93c5fd;color:#1e40af;font-weight:bold;text-align:center;">🛡️ 目前對手進攻：我方僅能記錄守備與投手成績，打擊紀錄暫停。</div>
       <!-- 打擊記錄區 -->
       <div class="card" id="batting-record-card">
@@ -241,23 +246,6 @@
           <span>打席記錄</span>
           
         </div>
-        <div class="row">
-          <div class="col form-group">
-            <label>目前打者</label>
-            <select id="current-batter" onchange="renderScoreboardOrder()"></select>
-          </div>
-          <div class="col form-group" style="max-width: 115px;">
-            <label>本打席打點</label>
-            <select id="current-rbi">
-              <option value="0">0 打點</option>
-              <option value="1">1 打點</option>
-              <option value="2">2 打點</option>
-              <option value="3">3 打點</option>
-              <option value="4">4 打點</option>
-            </select>
-          </div>
-        </div>
-
         <div class="form-group" style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-top:10px;background:#f8fafc;">
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="hit-extra-error" onchange="toggleHitExtraError()" style="width:auto;"> 安打後因對手守備失誤額外推進（方案 A）</label>
           <div id="hit-extra-error-fields" style="display:none;margin-top:8px;">
@@ -285,6 +273,24 @@
           <button type="button" class="act-btn act-k" onclick="recordAtBat('SO')">三振 (K)</button>
           <button type="button" class="act-btn act-err" onclick="recordAtBat('E')">失誤上壘</button>
         </div>
+        <div class="row" style="margin-top:12px;">
+          <div class="col form-group">
+            <label>目前打者</label>
+            <select id="current-batter" onchange="renderScoreboardOrder()"></select>
+          </div>
+          <div class="col form-group" style="max-width: 115px;">
+            <label>本打席打點</label>
+            <select id="current-rbi">
+              <option value="0">0 打點</option>
+              <option value="1">1 打點</option>
+              <option value="2">2 打點</option>
+              <option value="3">3 打點</option>
+              <option value="4">4 打點</option>
+            </select>
+          </div>
+        </div>
+
+
       </div>
 
       <div class="card" id="substitution-card">
@@ -1139,6 +1145,10 @@ function nextHalfInning(manual = false) {
   if (!g) return;
   if (g.sevenInningsComplete) return alert("七局已結束，可使用復原上一球取消誤按換局。");
   if (manual) {
+    const current = `第 ${g.inning} 局${g.isTop ? '上' : '下'}`;
+    const next = g.inning >= 7 && !g.isTop ? '結束七局比賽' : `進入第 ${g.isTop ? g.inning : g.inning + 1} 局${g.isTop ? '下' : '上'}`;
+    const warning = g.outs < 3 ? '\n注意：目前尚未滿三人出局。' : '';
+    if (((g.side === 'top') === g.isTop) && !window.confirm(`確定換局？\n目前：${current}，${g.outs} 人出局。\n確認後將${next}。${warning}\n請確認本半局打席均已記錄完成。`)) return;
     const state = {inning:g.inning,isTop:g.isTop,outs:g.outs,bases:[...g.bases],baseRunners:[...(g.baseRunners || [null,null,null])],sevenInningsComplete:g.sevenInningsComplete || false,completedHalfInnings:JSON.parse(JSON.stringify(g.completedHalfInnings || {}))};
     (g.manualHalfUndo ||= []).push({state,batter:document.getElementById("current-batter").value,rbi:document.getElementById("current-rbi").value,endHalf:document.getElementById("game-end-half").value});
   }
@@ -1931,7 +1941,7 @@ function saveTeamName() {
   const name = document.getElementById('team-name-input').value.trim();
   if (!name) return;
   appData.teamName = name;
-  document.getElementById('app-title-text').textContent = '⚾ ' + name;
+  document.getElementById('app-title-text').textContent = name;
   saveData();
   alert('隊名已更新！');
 }
@@ -1978,4 +1988,4 @@ function resetAllData() {
 </script>
 </body>
 </html>
-
+  
